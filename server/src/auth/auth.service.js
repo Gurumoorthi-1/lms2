@@ -15,7 +15,7 @@ export class AuthService {
     if (existingUser) throw new Error('User already exists');
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const role = normalizedEmail.includes('instructor') ? 'instructor' : 'student';
+    const role = normalizedEmail.includes('hod') ? 'hod' : (normalizedEmail.includes('instructor') ? 'instructor' : 'student');
     const user = new User({ username, email: normalizedEmail, password: hashedPassword, role });
     await user.save();
 
@@ -52,7 +52,13 @@ export class AuthService {
 
   async validateUser(email, pass) {
     const user = await User.findOne({ email: email.toLowerCase() });
-    if (user && (await bcrypt.compare(pass, user.password))) return user;
+    if (user && (await bcrypt.compare(pass, user.password))) {
+      if (email.toLowerCase().includes('hod') && user.role !== 'hod') {
+        user.role = 'hod';
+        await user.save();
+      }
+      return user;
+    }
     throw new Error('Invalid credentials');
   }
 
@@ -61,7 +67,13 @@ export class AuthService {
     if (institutionId) query.institutionId = institutionId;
     
     const user = await User.findOne(query);
-    if (user && (await bcrypt.compare(pass, user.password))) return user;
+    if (user && (await bcrypt.compare(pass, user.password))) {
+      if (email.toLowerCase().includes('hod') && user.role !== 'hod') {
+        user.role = 'hod';
+        await user.save();
+      }
+      return user;
+    }
     throw new Error('Invalid institutional credentials');
   }
 

@@ -104,7 +104,7 @@ export class ExamsService {
       return Exam.find(filter).sort({ createdAt: -1 }).exec();
     }
 
-    if (role === 'instructor') {
+    if (role === 'instructor' || role === 'hod') {
       const instructorIdObj = this.toObjectId(requestUserId);
       const exams = await Exam.find({
         $or: [
@@ -155,7 +155,7 @@ export class ExamsService {
       const student = await User.findById(studentIdObj).lean().exec();
       let instructorId = student?.createdBy;
       if (!instructorId && student?.institutionId) {
-        const instructor = await User.findOne({ institutionId: student.institutionId, role: 'instructor' });
+        const instructor = await User.findOne({ institutionId: student.institutionId, role: { $in: ['instructor', 'hod'] } });
         if (instructor) instructorId = instructor._id;
       }
 
@@ -516,7 +516,7 @@ export class ExamsService {
     }
 
     const userQuery = { 
-      role: { $ne: 'instructor' },
+      role: { $nin: ['instructor', 'hod'] },
       $or: [
         { createdBy: instructorId },
         ...(instId ? [{ institutionId: instId }] : [])
@@ -597,7 +597,7 @@ export class ExamsService {
     const instId = instructor?.institutionId;
 
     const userQuery = { 
-      role: { $ne: 'instructor' },
+      role: { $nin: ['instructor', 'hod'] },
       $or: [
         { createdBy: instructorId },
         ...(instId ? [{ institutionId: instId }] : [])
@@ -667,7 +667,7 @@ export class ExamsService {
       const instId = instructor?.institutionId;
 
       const userQuery = { 
-        role: { $ne: 'instructor' },
+        role: { $nin: ['instructor', 'hod'] },
         $or: [
           { createdBy: instructorId },
           ...(instId ? [{ institutionId: instId }] : [])

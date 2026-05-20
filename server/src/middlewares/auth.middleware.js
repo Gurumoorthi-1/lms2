@@ -18,7 +18,7 @@ export const requireAuth = (req, res, next) => {
 };
 
 export const requireInstructor = (req, res, next) => {
-  if (!req.user || req.user.role !== 'instructor') {
+  if (!req.user || (req.user.role !== 'instructor' && req.user.role !== 'hod')) {
     return res.status(403).json({ message: 'Forbidden: Instructor access only' });
   }
   next();

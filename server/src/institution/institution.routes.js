@@ -11,9 +11,9 @@ const router = express.Router();
 const upload = multer();
 
 router.post('/upload-csv', requireAuth, upload.single('file'), async (req, res) => {
-  const userRole = req.user.role || (req.user.email?.includes('instructor') ? 'instructor' : 'student');
+  const userRole = req.user.role || (req.user.email?.includes('hod') ? 'hod' : (req.user.email?.includes('instructor') ? 'instructor' : 'student'));
   
-  if (userRole !== 'instructor') {
+  if (userRole !== 'instructor' && userRole !== 'hod') {
     return res.status(400).json({ message: 'Only instructors can upload institutional users. Your role: ' + userRole });
   }
 
@@ -48,7 +48,7 @@ router.post('/upload-csv', requireAuth, upload.single('file'), async (req, res) 
           const existingUser = await User.findOne({ email: normalizedEmail });
           if (existingUser) continue;
 
-          const username = row.username || row.Username || row.USERNAME || row.name || normalizedEmail.split('@')[0];
+          const username = row.username || row.Username || row.USERNAME || row.name || row.Name || row.NAME || row['Student Name'] || row['StudentName'] || row.studentName || row['Full Name'] || row.FullName || normalizedEmail.split('@')[0];
           const hashedPassword = await bcrypt.hash(password.toString(), 10);
           
           const newUser = await User.create({

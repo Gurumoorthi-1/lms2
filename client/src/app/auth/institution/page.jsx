@@ -49,7 +49,9 @@ export default function InstitutionalLoginPage() {
         await fetchUserFromDB();
         toast.success(`Access Granted: ${data.user.institutionName || 'Authorized Personnel'}`);
 
-        if (data.user.role === 'instructor') {
+        if (data.user.role === 'hod' || data.user.email?.toLowerCase().includes('hod')) {
+          navigate('/hod');
+        } else if (data.user.role === 'instructor') {
           navigate('/instructor');
         } else {
           navigate('/student');

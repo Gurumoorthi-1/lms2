@@ -90,7 +90,7 @@ router.get('/reports', requireAuth, async (req, res) => {
 
 router.post('/approve', requireAuth, async (req, res) => {
   try {
-    if (req.user.role !== 'instructor') {
+    if (req.user.role !== 'instructor' && req.user.role !== 'hod') {
       return res.status(403).json({ message: 'Only instructors can approve next rounds' });
     }
     const result = await progressService.approveNextRound(req.body.userId);
@@ -103,7 +103,7 @@ router.post('/approve', requireAuth, async (req, res) => {
 
 router.post('/reject', requireAuth, async (req, res) => {
   try {
-    if (req.user.role !== 'instructor') {
+    if (req.user.role !== 'instructor' && req.user.role !== 'hod') {
       return res.status(403).json({ message: 'Only instructors can reject candidates' });
     }
     const result = await progressService.rejectUser(req.body.userId, req.body.reason);
@@ -116,7 +116,7 @@ router.post('/reject', requireAuth, async (req, res) => {
 
 router.post('/hire', requireAuth, async (req, res) => {
   try {
-    if (req.user.role !== 'instructor') {
+    if (req.user.role !== 'instructor' && req.user.role !== 'hod') {
       return res.status(403).json({ message: 'Only instructors can hire candidates' });
     }
     const result = await progressService.hireUser(req.body.userId);

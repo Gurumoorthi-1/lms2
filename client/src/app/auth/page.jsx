@@ -69,7 +69,9 @@ export default function AuthPage() {
         toast.success(`Welcome back, ${data.user.username || 'Learner'}!`);
 
         // RBAC Navigation
-        if (data.user.role === 'instructor') {
+        if (data.user.role === 'hod' || data.user.email?.toLowerCase().includes('hod')) {
+          navigate('/hod');
+        } else if (data.user.role === 'instructor') {
           navigate('/instructor');
         } else {
           navigate('/student');

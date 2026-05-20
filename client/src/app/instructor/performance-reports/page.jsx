@@ -86,7 +86,7 @@ export default function PerformanceReports() {
   const [hiringUser, setHiringUser] = useState(null);
   const [isSubmittingHire, setIsSubmittingHire] = useState(false);
 
-  const collegeCode = user?.institutionId || 'UNIV-2024'; // Fallback for dev
+  const collegeCode = user?.institutionId || 'self';
 
   useEffect(() => {
     if (user) {

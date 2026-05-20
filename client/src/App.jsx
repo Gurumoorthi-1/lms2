@@ -25,6 +25,15 @@ const InstructorInstitutionUsers = lazy(() => import('./app/instructor/instituti
 const InstructorPerformanceReports = lazy(() => import('./app/instructor/performance-reports/page'));
 const InstructorStudents = lazy(() => import('./app/instructor/students/page'));
 
+// HOD Routes
+const HodDashboard = lazy(() => import('./app/hod/page'));
+const HodAnalytics = lazy(() => import('./app/hod/analytics/page'));
+const HodExams = lazy(() => import('./app/hod/exams/page'));
+const HodGenerate = lazy(() => import('./app/hod/generate/page'));
+const HodInstitutionUsers = lazy(() => import('./app/hod/institution-users/page'));
+const HodPerformanceReports = lazy(() => import('./app/hod/performance-reports/page'));
+const HodStudents = lazy(() => import('./app/hod/students/page'));
+
 // Student Routes
 const StudentHome = lazy(() => import('./app/student/page'));
 const StudentResume = lazy(() => import('./app/student/resume/page'));
@@ -81,6 +90,15 @@ function App() {
         <Route path="/instructor/institution-users" element={<InstructorInstitutionUsers />} />
         <Route path="/instructor/performance-reports" element={<InstructorPerformanceReports />} />
         <Route path="/instructor/students" element={<InstructorStudents />} />
+
+        {/* HOD Routes */}
+        <Route path="/hod" element={<HodDashboard />} />
+        <Route path="/hod/analytics" element={<HodAnalytics />} />
+        <Route path="/hod/exams" element={<HodExams />} />
+        <Route path="/hod/generate" element={<HodGenerate />} />
+        <Route path="/hod/institution-users" element={<HodInstitutionUsers />} />
+        <Route path="/hod/performance-reports" element={<HodPerformanceReports />} />
+        <Route path="/hod/students" element={<HodStudents />} />
 
         {/* Student Routes */}
         <Route path="/student" element={<StudentHome />} />
