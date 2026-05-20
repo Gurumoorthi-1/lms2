@@ -57,7 +57,7 @@ router.post('/upload-csv', requireAuth, upload.single('file'), async (req, res) 
             password: hashedPassword,
             displayPassword: password.toString(), // Save for reference
             role: 'student',
-            institutionId: instId,
+            institutionId: instId || req.user.institutionId,
             institutionName: (req.user.username || 'Institution') + ' Admin Group',
             createdBy: req.user.userId
           });
@@ -88,15 +88,21 @@ router.post('/upload-csv', requireAuth, upload.single('file'), async (req, res) 
 
 router.get('/users', requireAuth, async (req, res) => {
   try {
-    const users = await User.find({ createdBy: req.user.userId }).select('-password');
+    const query = req.user.institutionId 
+      ? { institutionId: req.user.institutionId, role: 'student' } 
+      : { createdBy: req.user.userId };
+    const users = await User.find(query).select('-password');
     res.json(users);
   } catch (error) { res.status(400).json({ message: error.message }); }
 });
 
 router.delete('/users', requireAuth, async (req, res) => {
   try {
-    await User.deleteMany({ createdBy: req.user.userId });
-    res.json({ success: true, message: 'All institutional users deleted.' });
+    const query = req.user.institutionId 
+      ? { institutionId: req.user.institutionId, role: 'student' } 
+      : { createdBy: req.user.userId };
+    await User.deleteMany(query);
+    res.json({ success: true, message: 'Institutional users deleted.' });
   } catch (error) { res.status(400).json({ message: error.message }); }
 });
 

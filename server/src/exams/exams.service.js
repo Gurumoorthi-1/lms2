@@ -106,9 +106,12 @@ export class ExamsService {
 
     if (role === 'instructor' || role === 'hod') {
       const instructorIdObj = this.toObjectId(requestUserId);
+      const instId = query.institutionId;
+
       const exams = await Exam.find({
         $or: [
           { userId: instructorIdObj },
+          ...(instId ? [{ institutionId: instId }] : []),
           { userId: null },
           { userId: { $exists: false } }
         ]
@@ -580,9 +583,14 @@ export class ExamsService {
       totalStudents,
       activeStudents,
       examsCreated: (await Exam.countDocuments({ 
-        $or: [
-          { baseExamId: null },
-          { baseExamId: { $exists: false } }
+        $and: [
+          { $or: [{ baseExamId: null }, { baseExamId: { $exists: false } }] },
+          { 
+            $or: [
+              { userId: this.toObjectId(instructorId) },
+              ...(instId ? [{ institutionId: instId }] : [])
+            ]
+          }
         ]
       }).exec()),
       avgClassScore: avgScore,

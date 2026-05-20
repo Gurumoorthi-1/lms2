@@ -46,4 +46,16 @@ router.post('/review', requireAuth, async (req, res) => {
   }
 });
 
+router.post('/detect-ai', requireAuth, async (req, res) => {
+  try {
+    if (!req.body.language || !req.body.code) {
+      return res.status(400).json({ message: 'Missing code or language.' });
+    }
+    const result = await aiService.detectAiCode(req.body.language, req.body.code);
+    res.json(result);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+});
+
 export default router;

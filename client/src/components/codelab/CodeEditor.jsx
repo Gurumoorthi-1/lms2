@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 
 const TEST_MODE = false; // Proctoring active and copy/paste completely blocked
 
-export default function CodeEditor({ value, onChange, language, blockPaste = false }) {
+export default function CodeEditor({ value, onChange, language, blockPaste = false, onViolation = () => {} }) {
   const lines = value.split('\n');
 
   function handleKeyDown(e) {
@@ -12,7 +12,14 @@ export default function CodeEditor({ value, onChange, language, blockPaste = fal
     const start = ta.selectionStart;
     const end = ta.selectionEnd;
 
-    // Clipboard actions (Ctrl+C, Ctrl+V, Ctrl+X) are allowed
+    // Block Ctrl+C, Ctrl+V, Ctrl+X if blockPaste is true
+    if (blockPaste && (e.ctrlKey || e.metaKey)) {
+        if (e.key === 'c' || e.key === 'v' || e.key === 'x') {
+            e.preventDefault();
+            onViolation('clipboard_action');
+            return;
+        }
+    }
 
     if (e.key === 'Tab') {
       e.preventDefault();
@@ -32,6 +39,27 @@ export default function CodeEditor({ value, onChange, language, blockPaste = fal
     }
   }
 
+  const handlePaste = (e) => {
+    if (blockPaste) {
+      e.preventDefault();
+      onViolation('paste');
+    }
+  };
+
+  const handleCopy = (e) => {
+    if (blockPaste) {
+      e.preventDefault();
+      onViolation('copy');
+    }
+  };
+
+  const handleCut = (e) => {
+    if (blockPaste) {
+      e.preventDefault();
+      onViolation('cut');
+    }
+  };
+
 
   return (
     <div style={{ display:'flex', flex:1, overflow:'hidden', background:'#1a2035', height:'100%' }}>
@@ -50,6 +78,9 @@ export default function CodeEditor({ value, onChange, language, blockPaste = fal
         value={value}
         onChange={e => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
+        onPaste={handlePaste}
+        onCopy={handleCopy}
+        onCut={handleCut}
         spellCheck={false}
         autoComplete="off" autoCorrect="off" autoCapitalize="off"
         style={{

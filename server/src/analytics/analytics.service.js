@@ -789,4 +789,54 @@ export class AnalyticsService {
       ...rows.map(row => row.join(','))
     ].join('\n');
   }
+
+  async sendBatchEmails(collegeCode, instructorId) {
+    const data = await this.getCollegeAnalytics(collegeCode, instructorId);
+    const students = data.students;
+    const { sendReportEmail, generateReportHtml } = await import('../utils/mailer.js');
+
+    let successCount = 0;
+    let failCount = 0;
+
+    // Process sequentially to manage resources (Puppeteer)
+    for (const student of students) {
+      if (student.status === 'Not Attempted') continue;
+
+      try {
+        const pdfBuffer = await this.generateIndividualPDF(student.id);
+        const aiInsights = await this.getStudentAIInsights(student.id);
+
+        const htmlEmail = generateReportHtml(
+          student.name,
+          { gapAnalysis: { overallReadiness: aiInsights.finalVerdict, strengths: aiInsights.competencyHeatmap?.strengths?.map(s => s.topic) || [], improvements: aiInsights.competencyHeatmap?.weaknesses?.map(w => w.topic) || [] } },
+          student.scores.overall,
+          student.scores.aptitude,
+          student.scores.coding,
+          student.scores.hr
+        );
+
+        await sendReportEmail(
+          'jeevapersonal1101@gmail.com',
+          `Placement Performance Report - ${student.name}`,
+          htmlEmail,
+          [
+            {
+              filename: `Report_${student.name.replace(/\s/g, '_')}.pdf`,
+              content: pdfBuffer
+            }
+          ]
+        );
+        successCount++;
+      } catch (err) {
+        console.error(`[BATCH EMAIL] Failed for ${student.email}:`, err);
+        failCount++;
+      }
+    }
+
+    return { 
+      message: `Batch email processing complete. Sent: ${successCount}. Failed: ${failCount}.`,
+      successCount,
+      failCount 
+    };
+  }
 }

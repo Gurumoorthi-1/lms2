@@ -87,4 +87,14 @@ router.get('/instructor/:college_code/batch-csv', requireAuth, async (req, res) 
   }
 });
 
+router.post('/instructor/:college_code/batch-email', requireAuth, async (req, res) => {
+  try {
+    const result = await analyticsService.sendBatchEmails(req.params.college_code, req.user.userId);
+    res.json(result);
+  } catch (e) {
+    console.error('[ANALYTICS] Batch Email Error:', e);
+    res.status(400).json({ message: e.message });
+  }
+});
+
 export default router;

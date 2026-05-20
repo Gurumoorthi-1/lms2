@@ -6,7 +6,7 @@ import { useInterviewStore } from '@/hooks/useInterviewStore';
 import Skeleton from '@/components/ui/Skeleton';
 import { lazy, Suspense } from 'react';
 import CodeEditor from '@/components/codelab/CodeEditor';
-import { ArrowLeft, ShieldAlert, Maximize2, Minimize2 } from 'lucide-react';
+import { ArrowLeft, ShieldAlert, Maximize2, Minimize2, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '@/components/ui/Modal';
 import { useSecurity } from '@/components/providers/SecurityProvider';
@@ -37,6 +37,10 @@ export default function CodingPage() {
   const [submissions, setSubmissions] = useState({});
   const [loading, setLoading] = useState(true);
   const [showGate, setShowGate] = useState(true);
+  const [aiDetection, setAiDetection] = useState(null); // { classification, probability, reason, integrityScore }
+  const [detectingAI, setDetectingAI] = useState(false);
+  const [clipboardViolation, setClipboardViolation] = useState(false);
+  const [isDeveloperMode, setIsDeveloperMode] = useState(false);
 
   // Security Orchestrator
   const { 
@@ -182,12 +186,45 @@ export default function CodingPage() {
 
   const activeProblem = problems[activeProbIdx];
 
+  const handleClipboardViolation = (type) => {
+    setClipboardViolation(true);
+    reportViolation({
+      type: 'clipboard_action',
+      message: `User attempted to ${type} code.`,
+      severity: 'medium'
+    });
+  };
+
   const selectProblem = (idx) => {
     setActiveProbIdx(idx);
     setRunResults(null);
     const starter = problems[idx]?.starterCode?.[detectedLanguage] || '';
-    setCode(starter);
+    if (!submissions[problems[idx].id]) {
+        setCode(starter);
+    }
+    setAiDetection(null);
   };
+
+  const handleDetectAI = async () => {
+    if (!code.trim()) return;
+    setDetectingAI(true);
+    try {
+      const res = await authFetch('/ai/detect-ai', {
+        method: 'POST',
+        body: JSON.stringify({ language: detectedLanguage, code })
+      });
+      if (!res.ok) throw new Error('Detection failed');
+      const data = await res.json();
+      setAiDetection(data);
+      toast.success('Code analysis complete!');
+    } catch (err) {
+      toast.error('AI Detection failed');
+    } finally {
+      setDetectingAI(false);
+    }
+  };
+
+
 
   const [customInput, setCustomInput] = useState('');
   const [terminalTab, setTerminalTab] = useState('results'); // 'results' | 'custom'
@@ -603,6 +640,7 @@ export default function CodingPage() {
     );
   }
   return (
+    <>
     <div className="h-screen flex flex-col bg-gray-900 text-white select-none overflow-hidden">
       {!isDisqualified && (
         <Suspense fallback={null}>
@@ -718,6 +756,70 @@ export default function CodingPage() {
                 {(activeProblem.constraints || []).map((c, i) => (
                   <p key={i} className="text-xs text-gray-400 font-mono">• {c}</p>
                 ))}
+              </div>
+
+              {/* NEW: Code Integrity Analysis Panel */}
+              <div className="mb-8 p-5 rounded-3xl bg-gray-900/40 border border-indigo-500/20 backdrop-blur-sm relative overflow-hidden group">
+                 {/* Decorative background glow */}
+                 <div className="absolute -right-10 -top-10 w-32 h-32 bg-indigo-600/10 rounded-full blur-3xl group-hover:bg-indigo-600/20 transition-all duration-700" />
+                 
+                 <div className="relative z-10">
+                    <div className="flex items-center justify-between mb-6">
+                       <h3 className="text-[11px] font-black text-indigo-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                          <ShieldAlert size={14} className="text-indigo-500" /> Code Dynamics
+                       </h3>
+                       {aiDetection && (
+                          <div className={`px-2 py-0.5 rounded-full border text-[9px] font-black uppercase tracking-tighter ${
+                             aiDetection.classification === 'HUMAN' 
+                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' 
+                                : aiDetection.classification === 'HUMANIZED'
+                                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                                   : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                          }`}>
+                            {aiDetection.classification}
+                          </div>
+                       )}
+                    </div>
+
+                    {aiDetection ? (
+                       <div className="space-y-5 mb-6">
+                          {/* Classification Hero Card */}
+                          <div className={`p-4 rounded-2xl border text-center transition-all bg-black/40 ${
+                             aiDetection.classification === 'HUMAN' 
+                                ? 'border-emerald-500/20' 
+                                : aiDetection.classification === 'HUMANIZED'
+                                   ? 'border-amber-500/20'
+                                   : 'border-rose-500/20'
+                          }`}>
+                             <p className="text-[9px] uppercase font-bold text-gray-500 tracking-widest mb-1.5">Integrity Metric</p>
+                             <h4 className={`text-xl font-black tracking-tight ${
+                                aiDetection.classification === 'HUMAN' ? 'text-emerald-400' : 
+                                aiDetection.classification === 'HUMANIZED' ? 'text-amber-400' : 'text-rose-400'
+                             }`}>
+                                {aiDetection.classification}
+                             </h4>
+                             <p className="text-[10px] text-gray-400 mt-2 leading-relaxed italic px-2">"{aiDetection.reason}"</p>
+                          </div>
+
+                       </div>
+                    ) : (
+                       <div className="py-8 text-center border-2 border-dashed border-gray-800 rounded-2xl mb-6">
+                          <p className="text-[11px] text-gray-500 font-medium px-4">Initialize traceability scanner to verify your implementation origins.</p>
+                       </div>
+                    )}
+
+                    <button 
+                       onClick={handleDetectAI}
+                       disabled={detectingAI || !code.trim()}
+                       className="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-900/20 transition-all text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 group/btn"
+                    >
+                       {detectingAI ? (
+                          <><div className="w-3.5 h-3.5 border-2 border-white/20 border-t-white rounded-full animate-spin" /> Analyzing Traceability...</>
+                       ) : (
+                          <><ShieldCheck size={16} className="group-hover/btn:scale-110 transition-transform" /> Verify Integrity</>
+                       )}
+                    </button>
+                 </div>
               </div>
 
               {/* NEW: Side-bar Test Cases */}
@@ -843,7 +945,13 @@ export default function CodingPage() {
 
               <div className="flex-1 overflow-hidden flex flex-col min-h-[300px]">
                 <div className="flex-1 overflow-hidden">
-                  <CodeEditor value={code} onChange={v => setCode(v)} language={detectedLanguage} blockPaste={true} />
+                  <CodeEditor 
+                    value={code} 
+                    onChange={v => setCode(v)} 
+                    language={detectedLanguage} 
+                    blockPaste={!isDeveloperMode} 
+                    onViolation={handleClipboardViolation}
+                  />
                 </div>
 
                 {terminalTab === 'custom' && (
@@ -973,6 +1081,7 @@ export default function CodingPage() {
           </>
         )}
       </div>
+    </div>
 
       <Modal isOpen={isDisqualified} onClose={() => navigate('/student')} showClose={false} className="bg-rose-950 border-rose-500">
          <div className="text-center p-6 space-y-4">
@@ -982,6 +1091,28 @@ export default function CodingPage() {
            <h2 className="text-3xl font-black text-rose-500 uppercase tracking-widest">Disqualified</h2>
            <p className="text-rose-200 font-bold text-lg">Your session has been terminated due to repeated security protocol breaches.</p>
            <button onClick={() => window.location.href = '/student'} className="w-full h-14 bg-rose-600 text-white rounded-xl font-black mt-4 hover:bg-rose-500 transition-all">Exit Assessment</button>
+         </div>
+      </Modal>
+
+      <Modal isOpen={clipboardViolation} onClose={() => setClipboardViolation(false)} showClose={false} className="bg-indigo-950 border-indigo-500">
+         <div className="text-center p-8 space-y-6">
+            <div className="w-20 h-20 bg-indigo-500/10 text-indigo-400 rounded-full flex items-center justify-center mx-auto border border-indigo-500/20">
+               <ShieldAlert size={40} />
+            </div>
+            <div className="space-y-2">
+               <h2 className="text-2xl font-black text-white uppercase tracking-wider">Security Warning</h2>
+               <p className="text-slate-400 font-medium">Copying or pasting code is strictly prohibited during this assessment round. This action has been logged.</p>
+            </div>
+            <button 
+               onClick={() => {
+                  setClipboardViolation(false);
+                  setIsDeveloperMode(true);
+                  toast.success('Developer mode enabled: Clipboard actions unblocked', { icon: '🛠️' });
+               }} 
+               className="w-full h-14 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-black uppercase tracking-widest shadow-lg shadow-indigo-900/20 transition-all active:scale-95"
+            >
+               Continue to Developer
+            </button>
          </div>
       </Modal>
       
@@ -1006,7 +1137,7 @@ export default function CodingPage() {
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

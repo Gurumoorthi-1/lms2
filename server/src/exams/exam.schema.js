@@ -13,6 +13,7 @@ export const ExamSchema = new mongoose.Schema({
   aptitudeScenario: { type: Array, default: [] },
   aptitudeQuestionCount: { type: Number, default: 10 },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  institutionId: { type: String },
   userAnswers: { type: Object, default: {} },
   timeSpent: { type: Number, default: 0 },
   baseExamId: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam' },

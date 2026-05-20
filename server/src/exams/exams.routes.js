@@ -8,6 +8,7 @@ const examsService = new ExamsService();
 router.post('/', requireAuth, async (req, res) => {
   try {
     if (!req.body.userId) req.body.userId = req.user.userId;
+    if (req.user.institutionId) req.body.institutionId = req.user.institutionId;
     const result = await examsService.create(req.body);
     res.json(result);
   } catch (error) { res.status(400).json({ message: error.message }); }
@@ -59,7 +60,7 @@ router.get('/debug', async (req, res) => {
 
 router.get('/', requireAuth, async (req, res) => {
   try {
-    const query = { ...req.query, requestUserId: req.user.userId, role: req.user.role };
+    const query = { ...req.query, requestUserId: req.user.userId, role: req.user.role, institutionId: req.user.institutionId };
     const result = await examsService.findAll(query);
     res.json(result);
   } catch (error) { res.status(400).json({ message: error.message }); }

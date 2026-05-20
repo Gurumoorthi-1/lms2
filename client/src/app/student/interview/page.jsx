@@ -72,7 +72,10 @@ export default function StudentInterview() {
       await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
     } catch (err) {
       console.warn("Media permissions denied or failed:", err);
-      alert("Microphone and Camera permissions are required to start the HR Interview.");
+      toast.error("Microphone and Camera permissions are required to start the HR Interview.", {
+        position: 'top-center',
+        style: { border: '2px solid #ef4444', background: '#0F172A', color: '#fff' }
+      });
       return;
     }
 
@@ -217,7 +220,10 @@ export default function StudentInterview() {
       }
 
     } else {
-      alert("Answer too short, please try again.");
+      toast.error("Response too short, please try again.", {
+        icon: '🎙️',
+        position: 'bottom-center'
+      });
     }
   };
 

@@ -21,7 +21,8 @@ import {
   XCircle,
   Hourglass,
   CheckCircle2,
-  Sparkles
+  Sparkles,
+  Mail
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -239,6 +240,25 @@ export default function PerformanceReports() {
     } catch (e) {
       toast.dismiss();
       toast.error(`Failed to export ${type.toUpperCase()}`);
+    }
+  };
+
+  const handleEmailReportsBatch = async () => {
+    toast.loading("Initiating batch email delivery. This may take a moment...", { duration: 5000 });
+    try {
+      const res = await authFetch(`/analytics/instructor/${collegeCode}/batch-email`, {
+        method: 'POST'
+      });
+      const data = await res.json();
+      toast.dismiss();
+      if (res.ok) {
+        toast.success(`Reports sent to jeevapersonal1101@gmail.com!`);
+      } else {
+        toast.error(data.message || "Failed to send emails");
+      }
+    } catch (e) {
+      toast.dismiss();
+      toast.error("Network error during email dispatch");
     }
   };
 
@@ -666,10 +686,17 @@ export default function PerformanceReports() {
             </button>
             <button 
               onClick={() => handleBatchExport('pdf')}
-              className="flex items-center gap-2 px-6 py-3 bg-[#F97316] text-white rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition-all active:scale-95"
+              className="flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-700 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-all active:scale-95"
             >
               <Download size={16} />
               Consolidated PDF
+            </button>
+            <button 
+              onClick={handleEmailReportsBatch}
+              className="flex items-center gap-2 px-6 py-3 bg-[#F97316] text-white rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg shadow-orange-500/20 hover:bg-orange-600 transition-all active:scale-95"
+            >
+              <Mail size={16} />
+              Email to Report
             </button>
           </div>
         </div>
